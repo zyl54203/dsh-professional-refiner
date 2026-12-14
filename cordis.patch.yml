@@ -1,0 +1,6 @@
+# dsh-professional-refiner bundle: registers the packaged
+# skills/professional-refiner SKILL.md on ctx.skills.
+- insert:
+    - id: dsh-professional-refiner
+      name: dsh-professional-refiner
+

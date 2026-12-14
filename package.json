@@ -1,0 +1,50 @@
+{
+  "name": "dsh-professional-refiner",
+  "version": "0.1.0",
+  "description": "文本专业化诊断与改写：逐句识别口语化、情绪化、空泛、因果断裂、道德评判、术语缺失、结构松散、限定缺失等问题并标注类型（D1–D9），在不改变事实与原意的前提下重构为概念化、有论证链条、语体一致的专业表达。",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "skills",
+    "README.md",
+    "LICENSE",
+    "icon.svg"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "cordis",
+    "skill",
+    "rewrite",
+    "专业化改写",
+    "文本诊断"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "yaml": "^2.4.2"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/<ZYL080114>/dsh-professional-refiner"
+  },
+  "icon": "icon.svg",
+  "engines": {
+    "dsh": "^0.3.0-rc.1",
+    "node": ">=20.0.0"
+  }
+}
+
