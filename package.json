@@ -29,9 +29,6 @@
     "文本诊断"
   ],
   "license": "MIT",
-  "dependencies": {
-    "yaml": "^2.4.2"
-  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
@@ -47,4 +44,3 @@
     "node": ">=20.0.0"
   }
 }
-

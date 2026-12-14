@@ -7,7 +7,6 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { parse as parseYaml } from 'yaml'
 
 const BUNDLED_SKILL_RANK = 600
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -82,28 +81,62 @@ function parseSkill(raw, directory, skillFile) {
 }
 
 function parseFrontmatter(raw) {
-  const firstLineEnd = raw.indexOf('\n')
-  if (firstLineEnd < 0) return undefined
-  if (raw.slice(0, firstLineEnd).replace(/\r$/, '') !== '---') return undefined
-  const start = firstLineEnd + 1
-  const closing = findClosingFrontmatter(raw, start)
-  if (closing === undefined) return undefined
-  const parsed = parseYaml(raw.slice(start, closing.start))
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return undefined
-  return { data: parsed, body: raw.slice(closing.bodyStart) }
-}
-
-function findClosingFrontmatter(raw, start) {
-  let lineStart = start
-  while (lineStart <= raw.length) {
-    const nextNewline = raw.indexOf('\n', lineStart)
-    const lineEnd = nextNewline < 0 ? raw.length : nextNewline
-    if (raw.slice(lineStart, lineEnd).replace(/\r$/, '') === '---') {
-      return { start: lineStart, bodyStart: nextNewline < 0 ? raw.length : nextNewline + 1 }
+  const lines = raw.split(/\r?\n/)
+  if (lines[0]?.trim() !== '---') return undefined
+  let end = -1
+  for (let i = 1; i < lines.length; i += 1) {
+    if (lines[i].trim() === '---') {
+      end = i
+      break
     }
-    if (nextNewline < 0) return undefined
-    lineStart = nextNewline + 1
   }
+  if (end < 0) return undefined
+  const data = {}
+  let i = 1
+  while (i < end) {
+    const match = /^([A-Za-z0-9_-]+):\s*(.*)$/.exec(lines[i])
+    if (match === null) {
+      i += 1
+      continue
+    }
+    const key = match[1]
+    const rawValue = match[2].trim()
+    if (/^[|>][+-]?$/.test(rawValue)) {
+      i += 1
+      const block = []
+      while (i < end) {
+        const blockLine = lines[i]
+        if (blockLine.trim() === '') {
+          block.push('')
+          i += 1
+          continue
+        }
+        if (!/^\s/.test(blockLine)) break
+        block.push(blockLine)
+        i += 1
+      }
+      while (block.length > 0 && block[block.length - 1].trim() === '') block.pop()
+      const indents = block
+        .filter((line) => line.trim() !== '')
+        .map((line) => line.length - line.trimStart().length)
+      const indent = indents.length > 0 ? Math.min(...indents) : 0
+      const text = block.map((line) => line.slice(Math.min(indent, line.length))).join('\n').trim()
+      data[key] = rawValue.startsWith('>') ? text.replace(/\n+/g, ' ').trim() : text
+      continue
+    }
+    if (rawValue === 'true' || rawValue === 'false') {
+      data[key] = rawValue === 'true'
+    } else if (
+      (rawValue.startsWith('"') && rawValue.endsWith('"')) ||
+      (rawValue.startsWith("'") && rawValue.endsWith("'"))
+    ) {
+      data[key] = rawValue.slice(1, -1)
+    } else {
+      data[key] = rawValue
+    }
+    i += 1
+  }
+  return { data, body: lines.slice(end + 1).join('\n') }
 }
 
 function toCandidate(skill) {
@@ -134,4 +167,3 @@ function toDefinition(skill) {
     content: skill.content,
   }
 }
-
