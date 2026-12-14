@@ -42,12 +42,6 @@ dsh-professional-refiner/
         └── rewrite-rules.md        # 分领域概念替换 + 中性兜底
 ```
 
-## 发布前待办
-
-- 把 `package.json` 里 `repository.url` 的 `<your-username>` 换成你的 GitHub 用户名；
-- 把 `LICENSE` 里的 `<your name>` 换成你的名字（或组织名）；
-- 确认 `engines.dsh` 的版本范围覆盖你支持的 DSH 版本（当前 `^0.3.0-rc.1`）。
-
 ## License
 
 MIT。技能内容为原创编写。
