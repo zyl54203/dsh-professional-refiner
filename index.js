@@ -48,13 +48,14 @@ async function loadSkills(signal) {
   return [...skills].sort((left, right) => left.name.localeCompare(right.name))
 }
 
-function parseSkill(raw, directory, skillFile) {
+// Exported for unit tests; not part of the bundle's public contract.
+export function parseSkill(raw, directory, skillFile) {
   const parsed = parseFrontmatter(raw)
   if (parsed === undefined) return undefined
   const data = parsed.data
   const skillName = typeof data.name === 'string' ? data.name.trim() : undefined
   const description = typeof data.description === 'string' ? data.description.trim() : undefined
-  if (skillName === undefined || description === undefined) {
+  if (!skillName || !description) {
     throw new Error(`${PROVIDER_NAME}: ${skillFile} frontmatter requires name and description`)
   }
   if (!SKILL_NAME.test(skillName)) {
@@ -80,7 +81,8 @@ function parseSkill(raw, directory, skillFile) {
   }
 }
 
-function parseFrontmatter(raw) {
+// Exported for unit tests; not part of the bundle's public contract.
+export function parseFrontmatter(raw) {
   const lines = raw.split(/\r?\n/)
   if (lines[0]?.trim() !== '---') return undefined
   let end = -1
@@ -124,19 +126,39 @@ function parseFrontmatter(raw) {
       data[key] = rawValue.startsWith('>') ? text.replace(/\n+/g, ' ').trim() : text
       continue
     }
-    if (rawValue === 'true' || rawValue === 'false') {
-      data[key] = rawValue === 'true'
-    } else if (
-      (rawValue.startsWith('"') && rawValue.endsWith('"')) ||
-      (rawValue.startsWith("'") && rawValue.endsWith("'"))
-    ) {
-      data[key] = rawValue.slice(1, -1)
-    } else {
-      data[key] = rawValue
+    if (rawValue === '') {
+      // One level of nested mapping, e.g. `metadata:` followed by
+      // indented `key: value` lines.
+      const nested = {}
+      let j = i + 1
+      while (j < end) {
+        const nestedMatch = /^\s+([A-Za-z0-9_-]+):\s*(.*)$/.exec(lines[j])
+        if (nestedMatch === null) break
+        nested[nestedMatch[1]] = parseScalar(nestedMatch[2].trim())
+        j += 1
+      }
+      if (j > i + 1) {
+        data[key] = nested
+        i = j
+        continue
+      }
     }
+    data[key] = parseScalar(rawValue)
     i += 1
   }
   return { data, body: lines.slice(end + 1).join('\n') }
+}
+
+function parseScalar(rawValue) {
+  if (rawValue === 'true' || rawValue === 'false') return rawValue === 'true'
+  if (
+    rawValue.length >= 2 &&
+    ((rawValue.startsWith('"') && rawValue.endsWith('"')) ||
+      (rawValue.startsWith("'") && rawValue.endsWith("'")))
+  ) {
+    return rawValue.slice(1, -1)
+  }
+  return rawValue
 }
 
 function toCandidate(skill) {

@@ -4,6 +4,9 @@
   "description": "文本专业化诊断与改写：逐句识别口语化、情绪化、空泛、因果断裂、道德评判、术语缺失、结构松散、限定缺失等问题并标注类型（D1–D9），在不改变事实与原意的前提下重构为概念化、有论证链条、语体一致的专业表达。",
   "type": "module",
   "main": "index.js",
+  "scripts": {
+    "test": "node --test"
+  },
   "exports": {
     ".": "./index.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
